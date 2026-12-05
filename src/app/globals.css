@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --forest: #1f4d3a;
+  --leaf: #668a5b;
+  --orange: #f47b20;
+  --cream: #fbfaf5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  color: #183027;
+  background: var(--cream);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+.grain {
+  background-image:
+    radial-gradient(circle at 12% 20%, rgba(244, 123, 32, 0.08), transparent 22rem),
+    radial-gradient(circle at 88% 10%, rgba(102, 138, 91, 0.12), transparent 28rem);
+}
