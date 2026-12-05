@@ -1,77 +1,80 @@
-import { Camera, Circle, Eye, MapPin } from "lucide-react";
+import Image from "next/image";
+import { Camera, Images, MapPin } from "lucide-react";
 import { PortalNav } from "@/components/portal-nav";
 import { requirePortalSession } from "@/lib/portal-auth";
 
 export const dynamic = "force-dynamic";
 
 const cameras = [
-  { name: "Gerbang Utama", location: "Blok A", angle: "bg-[linear-gradient(135deg,#cbd5c0,#71815f)]" },
-  { name: "Pos Keamanan", location: "Area Lobby", angle: "bg-[linear-gradient(135deg,#8ba37b,#3f5d4b)]" },
-  { name: "Taman Tengah", location: "Cluster Barat", angle: "bg-[linear-gradient(135deg,#d6ceb5,#7f9169)]" },
-  { name: "Jalan Utama", location: "Menuju Blok C", angle: "bg-[linear-gradient(135deg,#aebba2,#596d50)]" },
-  { name: "Parkir Bersama", location: "Area Selatan", angle: "bg-[linear-gradient(135deg,#8e9b80,#465a40)]" },
-  { name: "Gerbang Layanan", location: "Area Timur", angle: "bg-[linear-gradient(135deg,#c9c9af,#71805d)]" },
+  { name: "Pos Security", location: "Gerbang Utama", image: "/cctv-pos-security.jpeg" },
+  { name: "GKO Boulevard 1", location: "Boulevard 1", image: "/cctv-boulevard-1.png" },
+  { name: "GKO Boulevard 2", location: "Boulevard 2", image: "/cctv-boulevard-2.png" },
+  { name: "Balai Warga", location: "Hall", image: "/cctv-balai-warga.png" },
+  { name: "Balai Warga", location: "Blok D", image: "/cctv-balai-warga-blokD.jpeg" },
+  { name: "CCTV Blok F", location: "Blok F", image: "/cctv-blok-f.png" },
 ];
 
 export default async function CctvPage() {
-  await requirePortalSession();
+  const session = await requirePortalSession();
 
   return (
     <main className="flex min-h-screen bg-cream">
-      <PortalNav active="cctv" />
+      <PortalNav active="cctv" role={session.role === "finance_uploader" ? "finance_uploader" : "portal"} />
       <div className="min-w-0 flex-1">
         <header className="border-b border-forest/10 bg-white/80 px-5 py-5 backdrop-blur sm:px-8">
           <div className="mx-auto flex max-w-6xl items-center justify-between">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-orangegko">Pemantauan</p>
-              <h1 className="mt-1 text-2xl font-black text-forest">CCTV Perumahan</h1>
+              <h1 className="mt-1 flex items-center gap-2 text-2xl font-black text-forest">
+                <Camera className="h-6 w-6 text-leaf" aria-hidden="true" />
+                CCTV Grand Kencana One
+              </h1>
             </div>
-            <div className="flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-2 text-sm font-black text-emerald-700">
-              <Circle className="h-2.5 w-2.5 fill-emerald-500 text-emerald-500" />
-              Sistem aktif
+            <div className="flex items-center gap-2 rounded-full bg-forest/5 px-4 py-2 text-sm font-bold text-forest">
+              <Images className="h-4 w-4 text-leaf" aria-hidden="true" />
+              {cameras.length} gambar
             </div>
           </div>
         </header>
 
         <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
-          <div className="mb-6 flex items-end justify-between">
-            <div>
-              <p className="text-sm font-bold text-leaf">Kamera terpasang</p>
-              <h2 className="mt-1 text-3xl font-black text-forest">{cameras.length} lokasi</h2>
-            </div>
+          <div className="mb-6">
+            <p className="text-sm font-bold text-leaf">Area pemantauan</p>
+            <h2 className="mt-1 text-3xl font-black text-forest">{cameras.length} kamera</h2>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">
+              Pratinjau gambar kamera berdasarkan lokasi yang tersedia.
+            </p>
           </div>
 
-          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <section className="grid gap-5 sm:grid-cols-2" aria-label="Gambar kamera CCTV">
             {cameras.map((camera, index) => (
-              <article key={camera.name} className="group overflow-hidden rounded-[1.5rem] border border-forest/10 bg-white shadow-sm">
-                <div className={`relative aspect-video ${camera.angle}`}>
-                  <div className="absolute inset-0 bg-[linear-gradient(90deg,transparent_49%,rgba(255,255,255,.12)_50%,transparent_51%),linear-gradient(0deg,transparent_49%,rgba(255,255,255,.12)_50%,transparent_51%)] bg-[size:42px_42px]" />
-                  <div className="absolute left-[18%] top-[28%] h-[42%] w-[18%] rounded-t-full border border-white/30 bg-forest/50" />
-                  <div className="absolute left-[42%] top-[20%] h-[64%] w-[20%] rounded-t-full border border-white/30 bg-forest/40" />
-                  <div className="absolute right-[15%] bottom-[17%] h-3 w-20 rounded-full bg-forest/30" />
-                  <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
-                    <span className="h-2 w-2 rounded-full bg-red-500" />
-                    LIVE
+              <article key={camera.image} className="overflow-hidden rounded-[1.5rem] border border-forest/10 bg-white shadow-sm transition-shadow hover:shadow-md">
+                <div className="relative aspect-video overflow-hidden bg-slate-100">
+                  <Image
+                    src={camera.image}
+                    alt={`Gambar CCTV ${camera.name}`}
+                    fill
+                    priority={index < 2}
+                    sizes="(max-width: 640px) 100vw, 50vw"
+                    className="object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/10" />
+                  <div className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
+                    <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                    Pratinjau
                   </div>
-                  <button
-                    type="button"
-                    className="absolute inset-0 flex items-center justify-center bg-forest/0 opacity-0 transition group-hover:bg-forest/20 group-hover:opacity-100"
-                    aria-label={`Lihat pratinjau ${camera.name}`}
-                  >
-                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-forest shadow-lg">
-                      <Eye className="h-5 w-5" />
-                    </span>
-                  </button>
-                  <span className="absolute bottom-3 right-3 rounded-md bg-black/50 px-2 py-1 font-mono text-[10px] text-white">CAM-{String(index + 1).padStart(2, "0")}</span>
                 </div>
-                <div className="flex items-center justify-between p-5">
+                <div className="flex items-center justify-between gap-4 p-5">
                   <div>
                     <h3 className="font-black text-forest">{camera.name}</h3>
-                    <p className="mt-1 flex items-center gap-1 text-xs text-slate-400">
-                      <MapPin className="h-3 w-3" /> {camera.location}
+                    <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-500">
+                      <MapPin className="h-4 w-4 text-leaf" aria-hidden="true" />
+                      {camera.location}
                     </p>
                   </div>
-                  <Camera className="h-5 w-5 text-leaf" />
+                  <span className="shrink-0 rounded-lg bg-cream px-3 py-2 font-mono text-xs font-bold text-forest">
+                    CAM-{String(index + 1).padStart(2, "0")}
+                  </span>
                 </div>
               </article>
             ))}

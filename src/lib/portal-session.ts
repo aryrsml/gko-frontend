@@ -1,6 +1,7 @@
 import { jwtVerify, SignJWT } from "jose";
 
 export const PORTAL_SESSION_COOKIE = "gko_portal_session";
+export type PortalRole = "portal" | "finance_uploader";
 const issuer = "gko-portal";
 const audience = "gko-portal-users";
 const sessionLifetime = "8h";
@@ -13,8 +14,8 @@ function getSigningKey() {
   return new TextEncoder().encode(secret);
 }
 
-export async function createPortalSession(email: string) {
-  return new SignJWT({})
+export async function createPortalSession(email: string, role: PortalRole = "portal") {
+  return new SignJWT({ role })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuer(issuer)
     .setAudience(audience)
@@ -36,4 +37,8 @@ export async function verifyPortalSession(token: string) {
   } catch {
     return null;
   }
+}
+
+export function getPortalRole(session: Awaited<ReturnType<typeof verifyPortalSession>>) {
+  return session?.role === "finance_uploader" ? "finance_uploader" : "portal";
 }

@@ -52,7 +52,7 @@ export default async function FinancePage({
 }: {
   searchParams: Promise<{ periode?: string }>;
 }) {
-  await requirePortalSession();
+  const session = await requirePortalSession();
   const supabase = createAdminClient();
 
   const params = await searchParams;
@@ -95,7 +95,7 @@ export default async function FinancePage({
 
   return (
     <main className="flex min-h-screen bg-cream">
-      <PortalNav active="laporan" />
+      <PortalNav active="laporan" role={session.role === "finance_uploader" ? "finance_uploader" : "portal"} />
       <div className="min-w-0 flex-1">
         <header className="border-b border-forest/10 bg-white/80 px-5 py-5 backdrop-blur sm:px-8">
           <div className="mx-auto flex max-w-6xl items-center justify-between">

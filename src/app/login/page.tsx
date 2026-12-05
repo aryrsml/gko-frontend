@@ -27,7 +27,7 @@ function LoginForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
-      const result = (await response.json()) as { error?: string };
+      const result = (await response.json()) as { error?: string; role?: string };
 
       if (!response.ok) {
         setError(result.error ?? "Login gagal. Silakan coba lagi.");
@@ -35,7 +35,10 @@ function LoginForm() {
       }
 
       const next = searchParams.get("next");
-      router.replace(next?.startsWith("/") && !next.startsWith("//") ? next : "/laporan");
+      const destination = result.role === "finance_uploader"
+        ? "/upload-laporan"
+        : next?.startsWith("/") && !next.startsWith("//") ? next : "/laporan";
+      router.replace(destination);
       router.refresh();
     } catch {
       setError("Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi.");
@@ -50,13 +53,13 @@ function LoginForm() {
         <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full border-[48px] border-white/5" />
         <div className="absolute bottom-0 right-0 h-[70%] w-[90%] rounded-tl-[12rem] bg-[linear-gradient(145deg,#668a5b,#1f4d3a)]" />
         <div className="relative z-10 flex h-full flex-col justify-between p-12">
-          <Brand />
+          <Brand inverse />
           <div className="max-w-lg">
-            <p className="text-sm font-bold uppercase tracking-[0.2em] text-orangegko">Portal Warga GKO</p>
+            <p className="text-sm font-bold uppercase tracking-[0.2em] text-orangegko">Portal Warga Cluster Grand Kencana One</p>
             <h1 className="mt-4 text-5xl font-black leading-tight text-white">Satu pintu untuk warga terhubung.</h1>
             <p className="mt-5 text-lg leading-8 text-white/70">Kelola informasi lingkungan, keuangan, dan pengawasan dengan aman.</p>
           </div>
-          <p className="text-sm text-white/50">Perumahan GKO Residence</p>
+          <p className="text-sm text-white/50">Cluster Grand Kencana One</p>
         </div>
       </section>
 

@@ -21,16 +21,21 @@ export async function POST(request: NextRequest) {
 
   const configuredEmail = process.env.PORTAL_EMAIL?.trim().toLowerCase();
   const configuredPassword = process.env.PORTAL_PASSWORD;
+  const uploaderEmail = process.env.FINANCE_UPLOAD_EMAIL?.trim().toLowerCase();
+  const uploaderPassword = process.env.FINANCE_UPLOAD_PASSWORD;
   const signingSecret = process.env.AUTH_SECRET;
   if (
     !configuredEmail ||
     !configuredPassword ||
     configuredPassword.length < 12 ||
+    Boolean(uploaderEmail) !== Boolean(uploaderPassword) ||
+    (uploaderEmail !== undefined && uploaderEmail.length === 0) ||
+    (uploaderPassword !== undefined && uploaderPassword.length < 12) ||
     !signingSecret ||
     new TextEncoder().encode(signingSecret).length < 32
   ) {
     return NextResponse.json(
-      { error: "PORTAL_EMAIL, PORTAL_PASSWORD, atau AUTH_SECRET belum dikonfigurasi dengan benar." },
+      { error: "Konfigurasi akun portal, akun upload, atau AUTH_SECRET belum benar." },
       { status: 500 },
     );
   }
@@ -46,15 +51,23 @@ export async function POST(request: NextRequest) {
   const password = typeof credentials.password === "string" ? credentials.password : "";
   const emailMatches = matchesSecret(configuredEmail, email);
   const passwordMatches = matchesSecret(configuredPassword, password);
-  if (email.length > 254 || password.length > 1024 || !emailMatches || !passwordMatches) {
+  const uploaderEmailMatches = uploaderEmail ? matchesSecret(uploaderEmail, email) : false;
+  const uploaderPasswordMatches = uploaderPassword ? matchesSecret(uploaderPassword, password) : false;
+  const uploaderMatches = uploaderEmailMatches && uploaderPasswordMatches;
+  if (
+    email.length > 254 ||
+    password.length > 1024 ||
+    (!uploaderMatches && (!emailMatches || !passwordMatches))
+  ) {
     return NextResponse.json(
       { error: "Email atau kata sandi tidak sesuai." },
       { status: 401 },
     );
   }
 
-  const token = await createPortalSession(configuredEmail);
-  const response = NextResponse.json({ ok: true });
+  const role = uploaderMatches ? "finance_uploader" : "portal";
+  const token = await createPortalSession(uploaderMatches ? (uploaderEmail ?? configuredEmail) : configuredEmail, role);
+  const response = NextResponse.json({ ok: true, role });
   response.cookies.set(PORTAL_SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

@@ -9,7 +9,8 @@ export async function middleware(request: NextRequest) {
   const token = request.cookies.get(PORTAL_SESSION_COOKIE)?.value;
   const session = token ? await verifyPortalSession(token) : null;
   const isProtected = request.nextUrl.pathname.startsWith("/laporan") ||
-    request.nextUrl.pathname.startsWith("/cctv");
+    request.nextUrl.pathname.startsWith("/cctv") ||
+    request.nextUrl.pathname.startsWith("/upload-laporan");
 
   if (!session && isProtected) {
     const loginUrl = request.nextUrl.clone();
