@@ -219,7 +219,7 @@ export default async function HomePage() {
                 Kode Pos
               </p>
               <p className="mt-1 text-3xl font-black tracking-[0.08em] text-white sm:text-4xl">
-                15345
+                15315
               </p>
             </div>
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-orange-300">
