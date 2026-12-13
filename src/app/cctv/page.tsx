@@ -1,21 +1,52 @@
-import Image from "next/image";
-import { Camera, Images, MapPin } from "lucide-react";
+import { Camera, Images } from "lucide-react";
 import { PortalNav } from "@/components/portal-nav";
+import { CctvCameraGrid, type CctvCamera } from "@/components/cctv-camera-grid";
 import { requirePortalSession } from "@/lib/portal-auth";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
-const cameras = [
+const cameras: CctvCamera[] = [
   { name: "Pos Security", location: "Gerbang Utama", image: "/cctv-pos-security.jpeg" },
-  { name: "GKO Boulevard 1", location: "Boulevard 1", image: "/cctv-boulevard-1.png" },
-  { name: "GKO Boulevard 2", location: "Boulevard 2", image: "/cctv-boulevard-2.png" },
-  { name: "Balai Warga", location: "Hall", image: "/cctv-balai-warga.png" },
+  { name: "GKO Boulevard 1", location: "Boulevard 1", image: "/cctv-boulevard-1.png", cameraName: "EZVIZ_BATTERY_BD9491118" },
+  { name: "GKO Boulevard 2", location: "Boulevard 2", image: "/cctv-boulevard-2.png", cameraName: "EZVIZ_BATTERY_BD9491088" },
+  { name: "Balai Warga", location: "Hall", image: "/cctv-balai-warga.png", cameraName: "EZVIZ_POWERED_C48930493" },
   { name: "Balai Warga", location: "Blok D", image: "/cctv-balai-warga-blokD.jpeg" },
-  { name: "CCTV Blok F", location: "Blok F", image: "/cctv-blok-f.png" },
+  { name: "CCTV Blok F", location: "Blok F", image: "/cctv-blok-f.png", cameraName: "EZVIZ_BATTERY_BD9491129" },
 ];
+
+type RecordingRow = {
+  id: number | string;
+  camera_name: string;
+  recorded_at: string;
+  duration_sec: number;
+};
 
 export default async function CctvPage() {
   const session = await requirePortalSession();
+  const supabase = createAdminClient();
+  const cameraNames = cameras.flatMap((camera) => camera.cameraName ? [camera.cameraName] : []);
+  const { data: recordings, error } = await supabase
+    .from("cctv_recordings")
+    .select("id, camera_name, recorded_at, duration_sec")
+    .in("camera_name", cameraNames)
+    .order("recorded_at", { ascending: true });
+
+  if (error) {
+    console.error("Failed to load CCTV recordings", { code: error.code, message: error.message });
+  }
+
+  const recordingsByCamera = new Map<string, RecordingRow[]>();
+  for (const recording of (recordings ?? []) as RecordingRow[]) {
+    const cameraRecords = recordingsByCamera.get(recording.camera_name) ?? [];
+    cameraRecords.push(recording);
+    recordingsByCamera.set(recording.camera_name, cameraRecords);
+  }
+
+  const camerasWithRecordings = cameras.map((camera) => ({
+    ...camera,
+    recordings: camera.cameraName ? recordingsByCamera.get(camera.cameraName) ?? [] : [],
+  }));
 
   return (
     <main className="flex min-h-screen bg-cream">
@@ -32,7 +63,7 @@ export default async function CctvPage() {
             </div>
             <div className="flex items-center gap-2 rounded-full bg-forest/5 px-4 py-2 text-sm font-bold text-forest">
               <Images className="h-4 w-4 text-leaf" aria-hidden="true" />
-              {cameras.length} gambar
+              {cameras.length} kamera
             </div>
           </div>
         </header>
@@ -42,43 +73,17 @@ export default async function CctvPage() {
             <p className="text-sm font-bold text-leaf">Area pemantauan</p>
             <h2 className="mt-1 text-3xl font-black text-forest">{cameras.length} kamera</h2>
             <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">
-              Pratinjau gambar kamera berdasarkan lokasi yang tersedia.
+              Pilih kamera untuk melihat rekaman yang tersedia.
             </p>
           </div>
 
-          <section className="grid gap-5 sm:grid-cols-2" aria-label="Gambar kamera CCTV">
-            {cameras.map((camera, index) => (
-              <article key={camera.image} className="overflow-hidden rounded-[1.5rem] border border-forest/10 bg-white shadow-sm transition-shadow hover:shadow-md">
-                <div className="relative aspect-video overflow-hidden bg-slate-100">
-                  <Image
-                    src={camera.image}
-                    alt={`Gambar CCTV ${camera.name}`}
-                    fill
-                    priority={index < 2}
-                    sizes="(max-width: 640px) 100vw, 50vw"
-                    className="object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/10" />
-                  <div className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
-                    <Camera className="h-3.5 w-3.5" aria-hidden="true" />
-                    Pratinjau
-                  </div>
-                </div>
-                <div className="flex items-center justify-between gap-4 p-5">
-                  <div>
-                    <h3 className="font-black text-forest">{camera.name}</h3>
-                    <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-500">
-                      <MapPin className="h-4 w-4 text-leaf" aria-hidden="true" />
-                      {camera.location}
-                    </p>
-                  </div>
-                  <span className="shrink-0 rounded-lg bg-cream px-3 py-2 font-mono text-xs font-bold text-forest">
-                    CAM-{String(index + 1).padStart(2, "0")}
-                  </span>
-                </div>
-              </article>
-            ))}
-          </section>
+          {error && (
+            <div role="alert" className="mb-5 rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">
+              Daftar rekaman CCTV gagal dimuat. Silakan coba lagi nanti.
+            </div>
+          )}
+
+          <CctvCameraGrid cameras={camerasWithRecordings} />
         </div>
       </div>
     </main>
