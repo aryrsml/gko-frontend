@@ -8,11 +8,11 @@ export const dynamic = "force-dynamic";
 
 const cameras: CctvCamera[] = [
   { name: "Pos Security", location: "Gerbang Utama", image: "/cctv-pos-security.jpeg" },
-  { name: "GKO Boulevard 1", location: "Boulevard 1", image: "/cctv-boulevard-1.png", cameraName: "EZVIZ_BATTERY_BD9491118" },
-  { name: "GKO Boulevard 2", location: "Boulevard 2", image: "/cctv-boulevard-2.png", cameraName: "EZVIZ_BATTERY_BD9491088" },
-  { name: "Balai Warga", location: "Hall", image: "/cctv-balai-warga.png", cameraName: "EZVIZ_POWERED_C48930493" },
+  { name: "GKO Boulevard 1", location: "Boulevard 1", image: "/cctv-boulevard-1.png", cameraName: "EZVIZ_BATTERY_BD9491118", ezvizSerial: "BD9491118" },
+  { name: "GKO Boulevard 2", location: "Boulevard 2", image: "/cctv-boulevard-2.png", cameraName: "EZVIZ_BATTERY_BD9491088", ezvizSerial: "BD9491088" },
+  { name: "Balai Warga", location: "Hall", image: "/cctv-balai-warga.png", cameraName: "EZVIZ_POWERED_C48930493", ezvizSerial: "C48930493" },
   { name: "Balai Warga", location: "Blok D", image: "/cctv-balai-warga-blokD.jpeg" },
-  { name: "CCTV Blok F", location: "Blok F", image: "/cctv-blok-f.png", cameraName: "EZVIZ_BATTERY_BD9491129" },
+  { name: "CCTV Blok F", location: "Blok F", image: "/cctv-blok-f.png", cameraName: "EZVIZ_BATTERY_BD9491129", ezvizSerial: "BD9491129" },
 ];
 
 type RecordingRow = {

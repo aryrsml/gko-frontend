@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { Camera, MapPin, Play, Video, X } from "lucide-react";
+import { EzvizRecordingPlayer } from "@/components/ezviz-recording-player";
 
 export type CctvRecording = {
   id: number | string;
@@ -16,6 +17,7 @@ export type CctvCamera = {
   location: string;
   image: string;
   cameraName?: string;
+  ezvizSerial?: string;
   recordings?: CctvRecording[];
 };
 
@@ -46,6 +48,11 @@ function getRecordingDate(value: string) {
   const month = parts.find((part) => part.type === "month")?.value ?? "";
   const day = parts.find((part) => part.type === "day")?.value ?? "";
   return `${year}-${month}-${day}`;
+}
+
+function getJakartaDateOffset(daysFromToday: number) {
+  const [year, month, day] = getRecordingDate(new Date().toISOString()).split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + daysFromToday, 12)).toISOString().slice(0, 10);
 }
 
 function formatMonth(month: string) {
@@ -83,6 +90,9 @@ export function CctvCameraGrid({ cameras }: { cameras: CctvCamera[] }) {
   const playerRef = useRef<HTMLElement | null>(null);
 
   const recordings = selectedCamera?.recordings ?? [];
+  const isEzvizBattery = selectedCamera?.cameraName?.startsWith("EZVIZ_BATTERY_BD") ?? false;
+  const minEzvizDate = getJakartaDateOffset(-7);
+  const maxEzvizDate = getJakartaDateOffset(-1);
   const availableYears = Array.from(new Set(recordings.map((recording) => getRecordingYear(recording.recorded_at))))
     .sort((left, right) => Number(right) - Number(left));
   const availableMonths = Array.from(new Set(
@@ -107,9 +117,10 @@ export function CctvCameraGrid({ cameras }: { cameras: CctvCamera[] }) {
 
   useEffect(() => {
     const recordingId = selectedRecordingId;
-    if (!recordingId) {
+    if (!recordingId || isEzvizBattery) {
       setVideoUrl(null);
       setError(null);
+      setLoading(false);
       return;
     }
 
@@ -136,11 +147,19 @@ export function CctvCameraGrid({ cameras }: { cameras: CctvCamera[] }) {
     }
     void loadVideo();
     return () => controller.abort();
-  }, [selectedRecordingId]);
+  }, [isEzvizBattery, selectedRecordingId]);
 
   function chooseCamera(camera: CctvCamera) {
     setSelectedCamera(camera);
     setPlayerScrollRequest((request) => request + 1);
+    if (camera.cameraName?.startsWith("EZVIZ_BATTERY_BD")) {
+      setSelectedYear("");
+      setSelectedMonth("");
+      setSelectedDate(maxEzvizDate);
+      setSelectedRecordingId(null);
+      return;
+    }
+
     const firstRecording = camera.recordings?.[0];
     if (!firstRecording) {
       setSelectedYear("");
@@ -188,8 +207,16 @@ export function CctvCameraGrid({ cameras }: { cameras: CctvCamera[] }) {
   }
 
   function chooseDate(date: string) {
-    const firstRecording = monthRecordings.find((recording) => getRecordingDate(recording.recorded_at) === date);
+    if (isEzvizBattery) {
+      if (date < minEzvizDate || date > maxEzvizDate) return;
+      setSelectedDate(date);
+      return;
+    }
+
+    const firstRecording = recordings.find((recording) => getRecordingDate(recording.recorded_at) === date);
     setSelectedDate(date);
+    setSelectedYear(date.slice(0, 4));
+    setSelectedMonth(date.slice(5, 7));
     if (firstRecording) setSelectedRecordingId(String(firstRecording.id));
   }
 
@@ -209,7 +236,8 @@ export function CctvCameraGrid({ cameras }: { cameras: CctvCamera[] }) {
     <>
       <section className="grid gap-5 sm:grid-cols-2" aria-label="Kamera CCTV">
         {cameras.map((camera, index) => {
-          const canPlay = Boolean(camera.cameraName && camera.recordings?.length);
+          const isEzvizBatteryCamera = camera.cameraName?.startsWith("EZVIZ_BATTERY_BD") ?? false;
+          const canPlay = Boolean(isEzvizBatteryCamera || (camera.cameraName && camera.recordings?.length));
           const isSelected = selectedCamera?.image === camera.image;
           return (
             <article
@@ -234,12 +262,14 @@ export function CctvCameraGrid({ cameras }: { cameras: CctvCamera[] }) {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/10" />
                 <div className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
                   {canPlay ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Camera className="h-3.5 w-3.5" aria-hidden="true" />}
-                  {canPlay ? `${camera.recordings?.length} rekaman` : "Pratinjau"}
+                  {isEzvizBatteryCamera
+                    ? "EZVIZ"
+                    : canPlay ? `${camera.recordings?.length} rekaman` : "Pratinjau"}
                 </div>
                 {canPlay && (
                   <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 p-4 text-sm font-bold text-white">
                     <Video className="h-4 w-4" aria-hidden="true" />
-                    Klik untuk memutar rekaman
+                    {isEzvizBatteryCamera ? "Klik untuk memutar EZVIZ" : "Klik untuk memutar rekaman"}
                   </div>
                 )}
               </button>
@@ -282,7 +312,20 @@ export function CctvCameraGrid({ cameras }: { cameras: CctvCamera[] }) {
                 <span>Tutup</span>
               </button>
             </div>
-            {recordings.length > 0 && (
+            {isEzvizBattery && selectedCamera.ezvizSerial && (
+              <label className="grid w-full gap-1.5 rounded-2xl border border-forest/10 bg-cream/60 p-4 text-xs font-bold text-slate-500 sm:grid-cols-[1fr_auto] sm:items-center">
+                Pilih tanggal rekaman (H-7 sampai H-1)
+                <input
+                  type="date"
+                  value={selectedDate}
+                  min={minEzvizDate}
+                  max={maxEzvizDate}
+                  onChange={(event) => chooseDate(event.target.value)}
+                  className="rounded-xl border border-forest/15 bg-white px-3 py-2.5 text-sm font-semibold text-forest outline-none focus:border-leaf"
+                />
+              </label>
+            )}
+            {recordings.length > 0 && !isEzvizBattery && (
               <div className="grid w-full min-w-0 gap-4">
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   <label className="grid min-w-0 gap-1.5 text-xs font-bold text-slate-500">
@@ -334,9 +377,16 @@ export function CctvCameraGrid({ cameras }: { cameras: CctvCamera[] }) {
             )}
           </div>
           <div className="bg-black">
-            {loading && <div className="p-12 text-center text-sm font-semibold text-white/80">Memuat rekaman...</div>}
-            {error && <div role="alert" className="p-12 text-center text-sm font-semibold text-red-300">{error}</div>}
-            {!loading && !error && videoUrl && (
+            {isEzvizBattery && selectedCamera.ezvizSerial && (
+              <EzvizRecordingPlayer
+                key={`${selectedCamera.ezvizSerial}-${selectedDate}`}
+                serial={selectedCamera.ezvizSerial}
+                date={selectedDate}
+              />
+            )}
+            {!isEzvizBattery && loading && <div className="p-12 text-center text-sm font-semibold text-white/80">Memuat rekaman...</div>}
+            {!isEzvizBattery && error && <div role="alert" className="p-12 text-center text-sm font-semibold text-red-300">{error}</div>}
+            {!isEzvizBattery && !loading && !error && videoUrl && (
               <video
                 key={videoUrl}
                 className="aspect-video max-h-[75vh] w-full"
@@ -347,7 +397,7 @@ export function CctvCameraGrid({ cameras }: { cameras: CctvCamera[] }) {
                 aria-label={`Rekaman CCTV ${selectedCamera.name}${selectedRecording ? ` ${formatDateTime(selectedRecording.recorded_at)}` : ""}`}
               />
             )}
-            {!loading && !error && recordings.length === 0 && (
+            {!isEzvizBattery && !loading && !error && recordings.length === 0 && (
               <div className="p-12 text-center text-sm font-semibold text-white/80">Belum ada rekaman untuk kamera ini.</div>
             )}
           </div>
