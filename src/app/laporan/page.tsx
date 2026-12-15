@@ -98,7 +98,7 @@ export default async function FinancePage({
       <PortalNav active="laporan" role={session.role === "finance_uploader" ? "finance_uploader" : "portal"} />
       <div className="min-w-0 flex-1">
         <header className="border-b border-forest/10 bg-white/80 px-5 py-5 backdrop-blur sm:px-8">
-          <div className="mx-auto flex max-w-6xl items-center justify-between">
+          <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-orangegko">Portal Warga</p>
               <h1 className="mt-1 text-2xl font-black text-forest">Laporan Keuangan</h1>
@@ -115,7 +115,7 @@ export default async function FinancePage({
           </div>
         </header>
 
-        <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
+        <div className="mx-auto max-w-6xl px-4 py-6 pb-28 sm:px-8 sm:py-8">
           {periodError && (
             <div className="rounded-2xl border border-red-100 bg-red-50 p-5 text-sm font-semibold text-red-700">
               <p>Supabase gagal mengambil daftar periode laporan.</p>
@@ -201,18 +201,43 @@ export default async function FinancePage({
                 ))}
               </section>
 
-              <section className="mt-4 overflow-hidden rounded-[2rem] border border-forest/10 bg-white">
-                <div className="border-b border-forest/10 px-6 py-5">
+              <section className="mt-4 overflow-hidden rounded-[1.5rem] border border-forest/10 bg-white sm:rounded-[2rem]">
+                <div className="border-b border-forest/10 px-4 py-4 sm:px-6 sm:py-5">
                   <h3 className="font-black text-forest">Rincian transaksi</h3>
                 </div>
                 {detailError && (
-                  <div className="border-b border-red-100 bg-red-50 px-6 py-4 text-sm text-red-700">
+                  <div className="border-b border-red-100 bg-red-50 px-4 py-4 text-sm text-red-700 sm:px-6">
                     <p>Gagal mengambil rincian transaksi:</p>
                     <p className="mt-1 break-words font-mono text-xs">{detailError}</p>
                   </div>
                 )}
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
+                <div className="divide-y divide-forest/10 md:hidden">
+                  {details.map((item) => (
+                    <article key={`${item.kategori}-${item.urutan}`} className="p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <p className="min-w-0 break-words font-bold text-forest">{item.keterangan}</p>
+                        <span className="shrink-0 rounded-full bg-cream px-2.5 py-1 text-[10px] font-bold capitalize text-slate-500">
+                          {item.kategori.replace("_", " ")}
+                        </span>
+                      </div>
+                      <dl className="mt-3 grid grid-cols-2 gap-3">
+                        <div className="min-w-0 rounded-xl bg-cream/70 p-3">
+                          <dt className="text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400">Debet</dt>
+                          <dd className="mt-1 break-words text-sm font-semibold text-slate-600">{item.debet ? currency(item.debet) : "-"}</dd>
+                        </div>
+                        <div className="min-w-0 rounded-xl bg-cream/70 p-3">
+                          <dt className="text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400">Kredit</dt>
+                          <dd className="mt-1 break-words text-sm font-bold text-forest">{item.kredit ? currency(item.kredit) : "-"}</dd>
+                        </div>
+                      </dl>
+                    </article>
+                  ))}
+                  {details.length === 0 && (
+                    <p className="px-4 py-10 text-center text-sm text-slate-400">Tidak ada rincian transaksi.</p>
+                  )}
+                </div>
+                <div className="hidden overflow-x-auto md:block">
+                  <table className="w-full min-w-[640px] text-left text-sm">
                     <thead className="bg-cream text-xs uppercase tracking-[0.12em] text-slate-400">
                       <tr>
                         <th className="px-6 py-4">Keterangan</th>

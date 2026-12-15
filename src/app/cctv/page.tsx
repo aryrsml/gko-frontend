@@ -53,11 +53,11 @@ export default async function CctvPage() {
       <PortalNav active="cctv" role={session.role === "finance_uploader" ? "finance_uploader" : "portal"} />
       <div className="min-w-0 flex-1">
         <header className="border-b border-forest/10 bg-white/80 px-5 py-5 backdrop-blur sm:px-8">
-          <div className="mx-auto flex max-w-6xl items-center justify-between">
-            <div>
+          <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+            <div className="min-w-0">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-orangegko">Pemantauan</p>
-              <h1 className="mt-1 flex items-center gap-2 text-2xl font-black text-forest">
-                <Camera className="h-6 w-6 text-leaf" aria-hidden="true" />
+              <h1 className="mt-1 flex items-center gap-2 text-xl font-black text-forest sm:text-2xl">
+                <Camera className="h-6 w-6 shrink-0 text-leaf" aria-hidden="true" />
                 CCTV Grand Kencana One
               </h1>
             </div>
@@ -68,7 +68,7 @@ export default async function CctvPage() {
           </div>
         </header>
 
-        <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
+        <div className="mx-auto max-w-6xl px-4 py-6 pb-28 sm:px-8 sm:py-8">
           <div className="mb-6">
             <p className="text-sm font-bold text-leaf">Area pemantauan</p>
             <h2 className="mt-1 text-3xl font-black text-forest">{cameras.length} kamera</h2>

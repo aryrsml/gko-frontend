@@ -142,6 +142,7 @@ export function EzvizRecordingPlayer({ serial, date }: { serial: string; date: s
   const [selectedRecording, setSelectedRecording] = useState<CloudRecording | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const playbackRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -175,8 +176,19 @@ export function EzvizRecordingPlayer({ serial, date }: { serial: string; date: s
     return () => controller.abort();
   }, [date, serial]);
 
+  useEffect(() => {
+    if (selectedRecording) {
+      playbackRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [selectedRecording]);
+
   return (
     <div className="grid gap-5">
+      {selectedRecording && (
+        <div ref={playbackRef} className="scroll-mt-24">
+          <EzvizClipPlayer serial={serial} recording={selectedRecording} />
+        </div>
+      )}
       <div className="rounded-2xl border border-forest/10 bg-cream/60 p-4 sm:p-5">
         <h3 className="text-sm font-bold text-forest">Rekaman cloud yang tersedia</h3>
         {loading && <p className="mt-3 text-sm text-slate-500">Memuat daftar rekaman...</p>}
@@ -221,7 +233,6 @@ export function EzvizRecordingPlayer({ serial, date }: { serial: string; date: s
           </div>
         )}
       </div>
-      {selectedRecording && <EzvizClipPlayer serial={serial} recording={selectedRecording} />}
     </div>
   );
 }
