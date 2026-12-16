@@ -70,11 +70,19 @@ function EzvizClipPlayer({ serial, recording }: { serial: string; recording: Clo
         const EZUIKit = (await import("ezuikit-js")).default;
         const playerContainer = containerRef.current;
         if (!active || !playerContainer) return;
+        const playerDomain = process.env.NEXT_PUBLIC_EZVIZ_PLAYER_DOMAIN?.trim();
+        if (!playerDomain) {
+          throw new Error("Konfigurasi domain pemutar EZVIZ belum lengkap.");
+        }
+        const playbackHost = process.env.NEXT_PUBLIC_EZVIZ_PLAYBACK_HOST?.trim();
+        if (!playbackHost) {
+          throw new Error("Konfigurasi host playback EZVIZ belum lengkap.");
+        }
 
         const playbackEnd = recording.stopTime
           ? `&end=${formatPlaybackBegin(recording.stopTime)}`
           : "";
-        const playbackUrl = `ezopen://open.ezviz.com/${serial}/1.cloud.rec?begin=${formatPlaybackBegin(recording.startTime)}${playbackEnd}`;
+        const playbackUrl = `ezopen://${playbackHost}/${serial}/1.cloud.rec?begin=${formatPlaybackBegin(recording.startTime)}${playbackEnd}`;
         type PlayerOptions = ConstructorParameters<typeof EZUIKit.EZUIKitPlayer>[0] & {
           env: { domain: string };
         };
@@ -84,7 +92,7 @@ function EzvizClipPlayer({ serial, recording }: { serial: string; recording: Clo
           url: playbackUrl,
           width: playerContainer.clientWidth || 640,
           height: playerContainer.clientHeight || 360,
-          env: { domain: "https://isgpopen.ezvizlife.com" },
+          env: { domain: playerDomain },
           template: window.matchMedia("(max-width: 640px)").matches ? "mobileRec" : "pcRec",
           handleSuccess: () => {
             if (active) setLoading(false);

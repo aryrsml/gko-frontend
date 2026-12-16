@@ -4,7 +4,12 @@ import { getPortalRole } from "@/lib/portal-session";
 
 export const runtime = "nodejs";
 
-const cameraSerials = new Set(["BD9491118", "BD9491088", "BD9491129"]);
+const cameraSerials = new Set(
+  (process.env.EZVIZ_CAMERA_SERIALS ?? "")
+    .split(",")
+    .map((serial) => serial.trim())
+    .filter(Boolean),
+);
 
 type CloudRecording = {
   seqId: string;
@@ -17,7 +22,6 @@ type CloudRecordFile = Record<string, unknown> & {
   endTime?: string | number;
 };
 
-const EZVIZ_RECORDINGS_ENDPOINT = "https://isgpopen.ezvizlife.com/api/lapp/video/by/time";
 const MAX_RECORDING_PAGES = 50;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -113,6 +117,10 @@ export async function GET(request: Request) {
   if (getPortalRole(session) !== "portal") {
     return NextResponse.json({ error: "Akun ini tidak memiliki akses rekaman CCTV." }, { status: 403 });
   }
+  if (cameraSerials.size === 0) {
+    console.error("EZVIZ camera serials are not configured");
+    return NextResponse.json({ error: "Konfigurasi kamera EZVIZ belum lengkap." }, { status: 500 });
+  }
 
   const { searchParams } = new URL(request.url);
   const serial = searchParams.get("serial") ?? "";
@@ -133,6 +141,11 @@ export async function GET(request: Request) {
     console.error("EZVIZ access token is not configured");
     return NextResponse.json({ error: "Konfigurasi EZVIZ belum lengkap." }, { status: 500 });
   }
+  const recordingsEndpoint = process.env.EZVIZ_RECORDINGS_ENDPOINT?.trim();
+  if (!recordingsEndpoint) {
+    console.error("EZVIZ recordings endpoint is not configured");
+    return NextResponse.json({ error: "Konfigurasi EZVIZ belum lengkap." }, { status: 500 });
+  }
 
   const startTime = new Date(`${date}T00:00:00+07:00`).getTime();
   const endTime = new Date(`${date}T23:59:59.999+07:00`).getTime();
@@ -148,7 +161,7 @@ export async function GET(request: Request) {
   const files: CloudRecordFile[] = [];
   try {
     for (let page = 0; page < MAX_RECORDING_PAGES; page += 1) {
-      const response = await fetch(EZVIZ_RECORDINGS_ENDPOINT, {
+      const response = await fetch(recordingsEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: formData.toString(),
