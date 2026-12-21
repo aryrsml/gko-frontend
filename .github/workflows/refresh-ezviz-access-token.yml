@@ -80,7 +80,18 @@ jobs:
             exit 1
           fi
 
-          response="$(cat "$resp_body")"
+          access_token="$(jq -er '
+            if ((.code | tostring) == "200") then
+              (.data.accessToken // empty) | strings | select(length > 0)
+            else
+              empty
+            end
+          ' "$resp_body")" || {
+            echo "EZVIZ did not return a valid access token. code/msg:" >&2
+            jq -r '"code=\(.code // "?") msg=\(.msg // "?")"' "$resp_body" >&2 || true
+            exit 1
+          }
+
           echo "::add-mask::$access_token"
 
           # 2. Push ke Vercel Edge Config dulu (yang dipakai frontend)
