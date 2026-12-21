@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getPortalSession } from "@/lib/portal-auth";
 import { getPortalRole } from "@/lib/portal-session";
+import { getEzvizAccessToken } from "@/lib/ezviz-token";
 
 export async function GET() {
   const session = await getPortalSession();
@@ -11,14 +12,16 @@ export async function GET() {
     return NextResponse.json({ error: "Akun ini tidak memiliki akses rekaman CCTV." }, { status: 403 });
   }
 
-  const accessToken = process.env.EZVIZ_ACCESS_TOKEN?.trim();
-  if (!accessToken) {
-    console.error("EZVIZ access token is not configured");
-    return NextResponse.json({ error: "Konfigurasi EZVIZ belum lengkap." }, { status: 500 });
+  try {
+    const { accessToken } = await getEzvizAccessToken();
+    return NextResponse.json(
+      { accessToken },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  } catch (error) {
+    console.error("Failed to load EZVIZ player config", {
+      message: error instanceof Error ? error.message : "Unknown EZVIZ token error",
+    });
+    return NextResponse.json({ error: "Konfigurasi EZVIZ belum lengkap." }, { status: 502 });
   }
-
-  return NextResponse.json(
-    { accessToken },
-    { headers: { "Cache-Control": "private, no-store" } },
-  );
 }

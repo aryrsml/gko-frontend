@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getPortalSession } from "@/lib/portal-auth";
 import { getPortalRole } from "@/lib/portal-session";
+import { getEzvizAccessToken } from "@/lib/ezviz-token";
 
 export const runtime = "nodejs";
 
@@ -136,15 +137,20 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Tanggal rekaman hanya tersedia dari H-7 sampai H-1." }, { status: 400 });
   }
 
-  const accessToken = process.env.EZVIZ_ACCESS_TOKEN?.trim();
-  if (!accessToken) {
-    console.error("EZVIZ access token is not configured");
-    return NextResponse.json({ error: "Konfigurasi EZVIZ belum lengkap." }, { status: 500 });
-  }
   const recordingsEndpoint = process.env.EZVIZ_RECORDINGS_ENDPOINT?.trim();
   if (!recordingsEndpoint) {
     console.error("EZVIZ recordings endpoint is not configured");
     return NextResponse.json({ error: "Konfigurasi EZVIZ belum lengkap." }, { status: 500 });
+  }
+
+  let accessToken: string;
+  try {
+    ({ accessToken } = await getEzvizAccessToken());
+  } catch (error) {
+    console.error("Failed to load EZVIZ token for cloud recordings", {
+      message: error instanceof Error ? error.message : "Unknown EZVIZ token error",
+    });
+    return NextResponse.json({ error: "Konfigurasi EZVIZ belum lengkap." }, { status: 502 });
   }
 
   const startTime = new Date(`${date}T00:00:00+07:00`).getTime();

@@ -1,12 +1,30 @@
-// app/api/ezviz/token/route.ts
-import { get } from '@vercel/edge-config';
+import { NextResponse } from "next/server";
+import { getPortalSession } from "@/lib/portal-auth";
+import { getPortalRole } from "@/lib/portal-session";
+import { getEzvizAccessToken } from "@/lib/ezviz-token";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 export async function GET() {
-  const token = await get<string>('ezvizAccessToken');
-  if (!token) {
-    return Response.json({ error: 'token unavailable' }, { status: 503 });
+  const session = await getPortalSession();
+  if (!session) {
+    return NextResponse.json({ error: "Silakan masuk kembali." }, { status: 401 });
   }
-  return Response.json({ token }, { headers: { 'Cache-Control': 'no-store' } });
+  if (getPortalRole(session) !== "portal") {
+    return NextResponse.json({ error: "Akun ini tidak memiliki akses rekaman CCTV." }, { status: 403 });
+  }
+
+  try {
+    const { accessToken } = await getEzvizAccessToken();
+    return NextResponse.json(
+      { token: accessToken },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  } catch (error) {
+    console.error("Failed to load EZVIZ token", {
+      message: error instanceof Error ? error.message : "Unknown EZVIZ token error",
+    });
+    return NextResponse.json({ error: "Token EZVIZ tidak tersedia." }, { status: 502 });
+  }
 }
