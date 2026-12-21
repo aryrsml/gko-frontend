@@ -23,8 +23,8 @@ jobs:
           EZVIZ_APP_SECRET: ${{ secrets.EZVIZ_APP_SECRET }}
           GH_TOKEN: ${{ secrets.GH_SECRETS_TOKEN }}
           VERCEL_API_TOKEN: ${{ secrets.VERCEL_API_TOKEN }}
-          EDGE_CONFIG_ID: ${{ vars.VERCEL_EDGE_CONFIG_ID }}
-          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+          EDGE_CONFIG_ID: ${{ secrets.VERCEL_EDGE_CONFIG_ID }}
+          VERCEL_TEAM_ID: ${{ secrets.VERCEL_TEAM_ID }}
         shell: bash
         run: |
           set -euo pipefail
