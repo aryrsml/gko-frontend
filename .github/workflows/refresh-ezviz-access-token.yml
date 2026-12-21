@@ -2,7 +2,7 @@ name: Refresh EZVIZ access token
 
 on:
   schedule:
-    - cron: "0 2 * * *"
+    - cron: '0 2 * * *'
   workflow_dispatch:
 
 concurrency:
@@ -81,8 +81,6 @@ jobs:
           fi
 
           response="$(cat "$resp_body")"
-          }
-
           echo "::add-mask::$access_token"
 
           # 2. Push ke Vercel Edge Config dulu (yang dipakai frontend)
