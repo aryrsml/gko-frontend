@@ -2,7 +2,7 @@ name: Refresh EZVIZ access token
 
 on:
   schedule:
-    - cron: '0 2 * * *'
+    - cron: "0 2 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -55,20 +55,32 @@ jobs:
           token_url="${EZVIZ_BASE_URL%/}/api/lapp/token/get"
           echo "Requesting token from: $token_url"
 
-          response="$(curl --silent --show-error --fail \
+          resp_body="$(mktemp)"
+          resp_head="$(mktemp)"
+          trap 'rm -f "$resp_body" "$resp_head"' EXIT
+
+          http_code="$(curl --silent --show-error \
+            --output "$resp_body" \
+            --dump-header "$resp_head" \
+            --write-out '%{http_code}' \
             --request POST "$token_url" \
+            --header 'Content-Type: application/x-www-form-urlencoded' \
+            --header 'Accept: application/json' \
+            --user-agent 'ezviz-token-refresh/1.0 (+github-actions)' \
             --data-urlencode "appKey=$EZVIZ_APP_KEY" \
             --data-urlencode "appSecret=$EZVIZ_APP_SECRET")"
 
-          access_token="$(jq -er '
-            if ((.code | tostring) == "200") then
-              (.data.accessToken // empty) | strings | select(length > 0)
-            else
-              empty
-            end
-          ' <<< "$response")" || {
-            echo "EZVIZ did not return a valid access token." >&2
+          if [[ "$http_code" != "200" ]]; then
+            echo "EZVIZ returned HTTP $http_code" >&2
+            echo "--- response headers ---" >&2
+            grep -iE '^(HTTP|server|via|x-|cf-|content-type)' "$resp_head" >&2 || true
+            echo "--- response body (first 500 bytes) ---" >&2
+            head -c 500 "$resp_body" >&2
+            echo >&2
             exit 1
+          fi
+
+          response="$(cat "$resp_body")"
           }
 
           echo "::add-mask::$access_token"
