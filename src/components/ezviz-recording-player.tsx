@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Camera, Play } from "lucide-react";
 
 type CloudRecording = {
@@ -38,6 +38,7 @@ function formatPlaybackBegin(value: string) {
 }
 
 function EzvizClipPlayer({ serial, recording }: { serial: string; recording: CloudRecording }) {
+  const playerId = `ezviz-recording-player-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const containerRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -87,7 +88,7 @@ function EzvizClipPlayer({ serial, recording }: { serial: string; recording: Clo
           env: { domain: string };
         };
         const playerOptions: PlayerOptions = {
-          id: "ezviz-recording-player",
+          id: playerId,
           accessToken: result.accessToken,
           url: playbackUrl,
           width: playerContainer.clientWidth || 640,
@@ -126,11 +127,11 @@ function EzvizClipPlayer({ serial, recording }: { serial: string; recording: Clo
         });
       }
     };
-  }, [recording, serial]);
+  }, [playerId, recording, serial]);
 
   return (
     <div className="relative aspect-video w-full bg-black">
-      <div id="ezviz-recording-player" ref={containerRef} className="h-full w-full" />
+      <div id={playerId} ref={containerRef} className="h-full w-full" />
       {loading && (
         <div className="absolute inset-0 grid place-items-center text-sm font-semibold text-white/80">
           Memuat pemutar EZVIZ...
@@ -194,7 +195,11 @@ export function EzvizRecordingPlayer({ serial, date }: { serial: string; date: s
     <div className="grid gap-5">
       {selectedRecording && (
         <div ref={playbackRef} className="scroll-mt-24">
-          <EzvizClipPlayer serial={serial} recording={selectedRecording} />
+          <EzvizClipPlayer
+            key={`${serial}-${selectedRecording.seqId}-${selectedRecording.startTime}-${selectedRecording.stopTime ?? "ongoing"}`}
+            serial={serial}
+            recording={selectedRecording}
+          />
         </div>
       )}
       <div className="rounded-2xl border border-forest/10 bg-cream/60 p-4 sm:p-5">
