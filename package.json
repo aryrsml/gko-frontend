@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "copy:ezuikit": "node -e \"require('fs').cpSync('node_modules/ezuikit-js/ezuikit_static','public/ezuikit_static',{recursive:true})\"",
+    "build": "npm run copy:ezuikit && next build",
     "start": "next start",
     "lint": "eslint src middleware.ts",
     "typecheck": "tsc --noEmit"
