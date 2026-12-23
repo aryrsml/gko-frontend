@@ -95,6 +95,7 @@ function EzvizClipPlayer({ serial, recording }: { serial: string; recording: Clo
           height: playerContainer.clientHeight || 360,
           env: { domain: playerDomain },
           template: window.matchMedia("(max-width: 640px)").matches ? "mobileRec" : "pcRec",
+          staticPath: '/ezuikit_static',
           handleSuccess: () => {
             if (active) setLoading(false);
           },
