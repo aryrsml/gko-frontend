@@ -47,7 +47,10 @@ export default async function UploadLaporanPage() {
                 </p>
               </div>
             </div>
-            <FinanceUploadManager rows={rows} />
+            <FinanceUploadManager
+              rows={rows}
+              availablePeriods={[...new Set(rows.map((row) => row.periode))].sort((a, b) => b.localeCompare(a))}
+            />
           </section>
 
           {error && (

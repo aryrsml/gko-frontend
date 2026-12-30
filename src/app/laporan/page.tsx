@@ -1,4 +1,4 @@
-import { CalendarDays, CircleCheck, CircleX, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { CalendarDays, CircleCheck, CircleX, Download, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { PortalNav } from "@/components/portal-nav";
 import { FinanceChart } from "@/components/finance-chart";
 import { PeriodSelector } from "@/components/period-selector";
@@ -50,7 +50,7 @@ function periodLabel(period: string) {
 export default async function FinancePage({
   searchParams,
 }: {
-  searchParams: Promise<{ periode?: string }>;
+  searchParams: Promise<{ tahun?: string; periode?: string }>;
 }) {
   const session = await requirePortalSession();
   const supabase = createAdminClient();
@@ -62,10 +62,21 @@ export default async function FinancePage({
     .order("periode", { ascending: false });
 
   const rows = (periods ?? []) as FinanceRow[];
-  const current = rows.find((row) => row.periode === params.periode) ?? rows[0];
+  const years = Array.from(new Set(rows.map((row) => row.periode.slice(0, 4))))
+    .sort((a, b) => b.localeCompare(a));
+  const requestedYear = params.tahun && years.includes(params.tahun)
+    ? params.tahun
+    : params.periode?.slice(0, 4);
+  const selectedYear = requestedYear && years.includes(requestedYear)
+    ? requestedYear
+    : years[0];
+  const yearRows = rows.filter((row) => row.periode.startsWith(selectedYear ?? ""));
+  const current = yearRows.find((row) => row.periode === params.periode) ?? yearRows[0];
 
   let details: DetailRow[] = [];
   let detailError: string | null = null;
+  let hasWorkbook = false;
+  let workbookError: string | null = null;
   if (current) {
     const { data, error } = await supabase
       .from("laporan_item")
@@ -80,6 +91,22 @@ export default async function FinancePage({
       console.error("Failed to load finance details", {
         code: error.code,
         message: error.message,
+      });
+    }
+
+    const { data: upload, error: uploadError } = await supabase
+      .from("laporan_upload")
+      .select("id")
+      .eq("periode", current.periode)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    hasWorkbook = Boolean(upload);
+    if (uploadError) {
+      workbookError = `${uploadError.code ?? "SUPABASE_ERROR"}: ${uploadError.message}`;
+      console.error("Failed to load finance workbook availability", {
+        code: uploadError.code,
+        message: uploadError.message,
       });
     }
   }
@@ -105,6 +132,7 @@ export default async function FinancePage({
             </div>
             {current && (
               <PeriodSelector
+                selectedYear={selectedYear}
                 selected={current.periode}
                 periods={rows.map((row) => ({
                   value: row.periode,
@@ -144,11 +172,29 @@ export default async function FinancePage({
                   <p className="text-sm font-bold text-leaf">Ringkasan periode</p>
                   <h2 className="mt-1 text-3xl font-black text-forest">{periodLabel(current.periode)}</h2>
                 </div>
-                <div className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-black ${reconciled ? "bg-emerald-50 text-emerald-700" : "bg-orange-50 text-orange-700"}`}>
-                  {reconciled ? <CircleCheck className="h-4 w-4" /> : <CircleX className="h-4 w-4" />}
-                  {reconciled ? "Sudah rekonsiliasi" : "Perlu rekonsiliasi"}
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-black ${reconciled ? "bg-emerald-50 text-emerald-700" : "bg-orange-50 text-orange-700"}`}>
+                    {reconciled ? <CircleCheck className="h-4 w-4" /> : <CircleX className="h-4 w-4" />}
+                    {reconciled ? "Sudah rekonsiliasi" : "Perlu rekonsiliasi"}
+                  </div>
+                  {hasWorkbook && (
+                    <a
+                      href={`/api/laporan-download?periode=${encodeURIComponent(current.periode)}`}
+                      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-forest px-4 py-2 text-sm font-bold text-white transition hover:bg-[#173e2e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-leaf focus-visible:ring-offset-2"
+                    >
+                      <Download aria-hidden="true" className="h-4 w-4" />
+                      Unduh Excel
+                    </a>
+                  )}
                 </div>
               </div>
+              {workbookError ? (
+                <p role="alert" className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+                  File Excel untuk periode ini tidak dapat diperiksa.
+                </p>
+              ) : !hasWorkbook ? (
+                <p className="mb-4 text-sm text-slate-500">File Excel untuk periode ini belum tersedia.</p>
+              ) : null}
 
               <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {[

@@ -89,6 +89,15 @@ export function parseFinanceReport(input: {
   let iplIncome: number | null = null;
 
   for (const section of sections) {
+    if (
+      section.category === "kasbon" &&
+      !input.laporan.some((row) =>
+        squash(row[2]) === squash(section.start) || squash(row[2]) === squash(section.end),
+      )
+    ) {
+      continue;
+    }
+
     const start = findRow(input.laporan, section.start, 2, errors);
     const end = findRow(input.laporan, section.end, 2, errors);
     if (start === null || end === null) continue;
@@ -197,8 +206,8 @@ export function parseFinanceReport(input: {
   const income = totals.pendapatan;
   const regular = totals.rutin;
   const nonRegular = totals.non_rutin;
-  const cashAdvance = totals.kasbon;
-  if (endingRows.length === 1 && saldoAwal !== null && income && regular && nonRegular && cashAdvance) {
+  const cashAdvance = totals.kasbon ?? { debit: 0, credit: 0 };
+  if (endingRows.length === 1 && saldoAwal !== null && income && regular && nonRegular) {
     const expected = saldoAwal + income.credit - regular.debit - nonRegular.debit - cashAdvance.debit + cashAdvance.credit;
     const written = cell(input.laporan, endingRows[0], 4);
     if (typeof written === "number" && written !== expected) {
