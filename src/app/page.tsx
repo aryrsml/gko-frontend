@@ -55,11 +55,11 @@ export default async function HomePage() {
   const summary = data as FinanceSummary | null;
   const metrics = summary
     ? [
-        { label: "Saldo Awal", value: summary.saldo_awal, icon: Wallet },
-        { label: "Pendapatan", value: summary.total_pendapatan, icon: TrendingUp },
-        { label: "Pengeluaran", value: summary.total_pengeluaran, icon: TrendingDown },
-        { label: "Surplus / Penyesuaian", value: summary.kasbon_kembali, icon: TrendingUp },
-      ]
+      { label: "Saldo Awal", value: summary.saldo_awal, icon: Wallet },
+      { label: "Pendapatan", value: summary.total_pendapatan, icon: TrendingUp },
+      { label: "Pengeluaran", value: summary.total_pengeluaran, icon: TrendingDown },
+      { label: "Surplus / Penyesuaian", value: summary.kasbon_kembali, icon: TrendingUp },
+    ]
     : [];
 
   return (
@@ -176,7 +176,7 @@ export default async function HomePage() {
             </span>
             <p className="text-left text-sm leading-6 text-slate-600 sm:text-base">
               Klik <strong className="font-black text-forest">Masuk ke Portal</strong>{" "}
-              untuk mengunduh laporan mutasi lengkap dan CCTV.
+              untuk mengunduh laporan mutasi lengkap dan mengakses rekaman CCTV
             </p>
           </aside>
         </div>
