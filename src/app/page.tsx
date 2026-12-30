@@ -20,7 +20,6 @@ type FinanceSummary = {
   saldo_awal: number;
   total_pendapatan: number;
   total_pengeluaran: number;
-  kasbon_kembali: number;
   saldo_akhir_hitung: number;
 };
 
@@ -40,7 +39,7 @@ function periodLabel(period: string) {
 export default async function HomePage() {
   const { data, error } = await createAdminClient()
     .from("laporan_bulanan")
-    .select("periode, saldo_awal, total_pendapatan, total_pengeluaran, kasbon_kembali, saldo_akhir_hitung")
+    .select("periode, saldo_awal, total_pendapatan, total_pengeluaran, saldo_akhir_hitung")
     .order("periode", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -58,7 +57,6 @@ export default async function HomePage() {
       { label: "Saldo Awal", value: summary.saldo_awal, icon: Wallet },
       { label: "Pendapatan", value: summary.total_pendapatan, icon: TrendingUp },
       { label: "Pengeluaran", value: summary.total_pengeluaran, icon: TrendingDown },
-      { label: "Surplus / Penyesuaian", value: summary.kasbon_kembali, icon: TrendingUp },
     ]
     : [];
 
@@ -124,25 +122,21 @@ export default async function HomePage() {
                 </div>
               ) : summary ? (
                 <>
-                  <div className="mt-8 grid gap-3 sm:grid-cols-2">
+                  <div className="mt-8 grid gap-3 sm:grid-cols-3">
                     {metrics.map(({ label, value, icon: Icon }) => (
                       <article
                         key={label}
-                        className={`rounded-2xl border border-white/10 bg-white/[0.07] p-4 ${label === "Surplus / Penyesuaian" ? "text-emerald-200" : ""}`}
+                        className="rounded-2xl border border-white/10 bg-white/[0.07] p-4"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <p className={`text-xs font-bold uppercase tracking-[0.1em] ${label === "Surplus / Penyesuaian" ? "text-emerald-200/75" : "text-white/55"}`}>
+                          <p className="text-xs font-bold uppercase tracking-[0.1em] text-white/55">
                             {label}
                           </p>
-                          <Icon className={`h-4 w-4 shrink-0 ${label === "Surplus / Penyesuaian" ? "text-emerald-200" : "text-orange-300"}`} />
+                          <Icon className="h-4 w-4 shrink-0 text-orange-300" />
                         </div>
                         <p className="mt-3 text-base font-black sm:text-lg">
-                          {label === "Surplus / Penyesuaian" && value > 0 ? "+ " : ""}
                           {currency(value)}
                         </p>
-                        {label === "Surplus / Penyesuaian" && (
-                          <p className="mt-1 text-xs text-white/55">Sisa/penyesuaian periode berjalan</p>
-                        )}
                       </article>
                     ))}
                   </div>
