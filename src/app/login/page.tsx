@@ -129,6 +129,14 @@ function LoginForm() {
                 </button>
               </form>
             </div>
+            <p className="mt-5 text-sm leading-6 text-slate-500">
+              <span className="font-bold text-forest">Privasi &amp; Keamanan CCTV:</span>{" "}
+              Akses rekaman kamera hanya diperuntukkan bagi warga terdaftar
+              Cluster Grand Kencana One (RT 01 / RW 006) guna kepentingan
+              keamanan lingkungan. Dilarang merekam ulang, menyebarkan, atau
+              menggunakan cuplikan video di luar kepentingan cluster tanpa izin
+              pengurus.
+            </p>
           </div>
         </section>
       </main>

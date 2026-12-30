@@ -4,6 +4,7 @@ import {
   Camera,
   ChartNoAxesCombined,
   CircleAlert,
+  LogIn,
   MapPin,
   TrendingDown,
   TrendingUp,
@@ -19,6 +20,7 @@ type FinanceSummary = {
   saldo_awal: number;
   total_pendapatan: number;
   total_pengeluaran: number;
+  kasbon_kembali: number;
   saldo_akhir_hitung: number;
 };
 
@@ -38,7 +40,7 @@ function periodLabel(period: string) {
 export default async function HomePage() {
   const { data, error } = await createAdminClient()
     .from("laporan_bulanan")
-    .select("periode, saldo_awal, total_pendapatan, total_pengeluaran, saldo_akhir_hitung")
+    .select("periode, saldo_awal, total_pendapatan, total_pengeluaran, kasbon_kembali, saldo_akhir_hitung")
     .order("periode", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -56,6 +58,7 @@ export default async function HomePage() {
         { label: "Saldo Awal", value: summary.saldo_awal, icon: Wallet },
         { label: "Pendapatan", value: summary.total_pendapatan, icon: TrendingUp },
         { label: "Pengeluaran", value: summary.total_pengeluaran, icon: TrendingDown },
+        { label: "Surplus / Penyesuaian", value: summary.kasbon_kembali, icon: TrendingUp },
       ]
     : [];
 
@@ -67,29 +70,23 @@ export default async function HomePage() {
         <div className="relative z-10 max-w-xl">
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-orangegko/20 bg-white/80 px-4 py-2 text-sm font-bold text-orangegko shadow-sm">
             <ChartNoAxesCombined className="h-4 w-4" />
-            Portal transparansi warga
+            Portal Digital Warga
           </div>
           <h1 className="text-5xl font-black leading-[0.98] tracking-tight text-forest sm:text-6xl lg:text-[4.25rem]">
-            Keuangan warga,
-            <span className="mt-2 block text-orangegko">terbuka dan terjaga.</span>
+            Transparan &amp; terpantau,
+            <span className="mt-2 block text-orangegko">langsung dari satu portal.</span>
           </h1>
           <p className="mt-7 max-w-lg text-lg leading-8 text-slate-600">
-            Pantau ringkasan keuangan lingkungan Cluster Grand Kencana One
-            secara praktis. Masuk ke portal untuk melihat laporan dan rincian
-            transaksi lengkap.
+            Pantau ringkasan kas bulanan hingga rekaman CCTV Cluster Grand
+            Kencana One dengan praktis. Masuk untuk akses rincian transaksi dan
+            arsip kamera.
           </p>
           <div className="mt-9 flex flex-wrap gap-3">
             <Link
               href="/login"
               className="inline-flex items-center gap-2 rounded-full bg-orangegko px-6 py-4 font-bold text-white shadow-xl shadow-orangegko/20 transition hover:-translate-y-1"
             >
-              Login untuk lihat laporan detail <ArrowRight className="h-5 w-5" />
-            </Link>
-            <Link
-              href="#tentang"
-              className="rounded-full border border-forest/15 bg-white px-6 py-4 font-bold text-forest transition hover:border-forest/30"
-            >
-              Tentang portal
+              Masuk ke Portal <ArrowRight className="h-5 w-5" />
             </Link>
           </div>
           <div className="mt-8 flex items-center gap-3 text-sm font-semibold text-slate-500">
@@ -112,18 +109,12 @@ export default async function HomePage() {
             <div className="relative">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/55">
-                    Ringkasan laporan
-                  </p>
-                  <h2 id="finance-summary-title" className="mt-2 text-2xl font-black">
-                    Keuangan lingkungan
+                  <h2 id="finance-summary-title" className="text-xl font-black sm:text-2xl">
+                    {summary
+                      ? `Ringkasan Kas · ${periodLabel(summary.periode)}`
+                      : "Ringkasan Kas"}
                   </h2>
                 </div>
-                {summary && (
-                  <span className="rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-semibold text-white/80">
-                    {periodLabel(summary.periode)}
-                  </span>
-                )}
               </div>
 
               {error ? (
@@ -133,39 +124,38 @@ export default async function HomePage() {
                 </div>
               ) : summary ? (
                 <>
-                  <div className="mt-8 rounded-3xl border border-white/10 bg-white/[0.07] p-5 sm:p-6">
+                  <div className="mt-8 grid gap-3 sm:grid-cols-2">
+                    {metrics.map(({ label, value, icon: Icon }) => (
+                      <article
+                        key={label}
+                        className={`rounded-2xl border border-white/10 bg-white/[0.07] p-4 ${label === "Surplus / Penyesuaian" ? "text-emerald-200" : ""}`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <p className={`text-xs font-bold uppercase tracking-[0.1em] ${label === "Surplus / Penyesuaian" ? "text-emerald-200/75" : "text-white/55"}`}>
+                            {label}
+                          </p>
+                          <Icon className={`h-4 w-4 shrink-0 ${label === "Surplus / Penyesuaian" ? "text-emerald-200" : "text-orange-300"}`} />
+                        </div>
+                        <p className="mt-3 text-base font-black sm:text-lg">
+                          {label === "Surplus / Penyesuaian" && value > 0 ? "+ " : ""}
+                          {currency(value)}
+                        </p>
+                        {label === "Surplus / Penyesuaian" && (
+                          <p className="mt-1 text-xs text-white/55">Sisa/penyesuaian periode berjalan</p>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                  <div className="mt-4 rounded-3xl border border-white/10 bg-white/[0.07] p-5 sm:p-6">
                     <p className="text-sm font-semibold text-white/60">Saldo Akhir</p>
                     <p className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">
                       {currency(summary.saldo_akhir_hitung)}
                     </p>
                     <div className="mt-4 flex items-center gap-2 text-sm font-semibold text-emerald-200">
                       <TrendingUp className="h-4 w-4" />
-                      Posisi saldo pada {periodLabel(summary.periode)}
+                      Saldo akhir periode berjalan
                     </div>
                   </div>
-
-                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                    {metrics.map(({ label, value, icon: Icon }) => (
-                      <article
-                        key={label}
-                        className="rounded-2xl border border-white/10 bg-white/[0.07] p-4"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-xs font-bold uppercase tracking-[0.1em] text-white/55">
-                            {label}
-                          </p>
-                          <Icon className="h-4 w-4 shrink-0 text-orange-300" />
-                        </div>
-                        <p className="mt-3 text-base font-black sm:text-lg">{currency(value)}</p>
-                      </article>
-                    ))}
-                  </div>
-                  <Link
-                    href="/login"
-                    className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-orangegko px-5 py-4 font-bold text-white transition hover:bg-orange-600"
-                  >
-                    Login untuk lihat laporan detail <ArrowRight className="h-5 w-5" />
-                  </Link>
                 </>
               ) : (
                 <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.07] p-5">
@@ -177,9 +167,18 @@ export default async function HomePage() {
               )}
             </div>
           </section>
-          <p className="relative mt-4 text-center text-xs font-medium text-slate-500">
-            Ringkasan saldo dan arus keuangan periode terbaru
-          </p>
+          <aside
+            aria-label="Akses laporan lengkap"
+            className="relative mt-4 flex items-start gap-3 rounded-2xl border border-orangegko/20 border-l-4 border-l-orangegko bg-white px-4 py-4 shadow-sm sm:items-center sm:px-5"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orangegko/10 text-orangegko">
+              <LogIn aria-hidden="true" className="h-5 w-5" />
+            </span>
+            <p className="text-left text-sm leading-6 text-slate-600 sm:text-base">
+              Klik <strong className="font-black text-forest">Masuk ke Portal</strong>{" "}
+              untuk mengunduh laporan mutasi lengkap dan CCTV.
+            </p>
+          </aside>
         </div>
       </section>
 
@@ -237,10 +236,10 @@ export default async function HomePage() {
                 Portal Cluster Grand Kencana One
               </p>
               <h2 className="mt-3 text-4xl font-black tracking-tight text-forest">
-                Informasi lingkungan, dalam satu tempat.
+                Semua urusan cluster, lebih jelas dan dekat.
               </h2>
               <p className="mt-4 max-w-md leading-7 text-slate-600">
-                Akses informasi yang membantu warga tetap terhubung dan mengetahui perkembangan lingkungan.
+                Dirancang supaya warga tetap up-to-date soal kas lingkungan hingga keamanan sekitar tanpa perlu repot.
               </p>
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
@@ -248,17 +247,17 @@ export default async function HomePage() {
                 {
                   icon: Wallet,
                   title: "Keuangan",
-                  text: "Ringkasan publik dan laporan bulanan yang mudah dipahami.",
+                  text: "Ringkasan kas publik dan rincian laporan bulanan yang gampang dicek kapan saja.",
                 },
                 {
                   icon: Camera,
                   title: "CCTV",
-                  text: "Pemantauan titik penting di area perumahan.",
+                  text: "Akses rekaman kamera di titik-titik strategis area cluster untuk rasa aman bersama.",
                 },
                 {
                   icon: MapPin,
                   title: "Lingkungan",
-                  text: "Informasi yang terhubung dengan kebutuhan warga.",
+                  text: "Stay update pada group WhatsApp Grand Kencana One terkait agenda kegiatan.",
                 },
               ].map(({ icon: Icon, title, text }) => (
                 <article
@@ -272,6 +271,10 @@ export default async function HomePage() {
               ))}
             </div>
           </div>
+          <p className="mt-8 text-center text-sm leading-6 text-slate-500">
+            Akses rekaman CCTV khusus warga terdaftar. Dilarang menyebarluaskan
+            rekaman tanpa izin pengurus.
+          </p>
         </div>
       </section>
     </main>

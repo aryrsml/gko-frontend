@@ -9,15 +9,9 @@ export function PublicHeader() {
         <nav className="flex items-center gap-2" aria-label="Navigasi utama">
           <Link
             href="#tentang"
-            className="hidden rounded-full px-4 py-2 text-sm font-semibold text-forest hover:bg-white/70 sm:block"
+            className="inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-semibold text-forest transition hover:bg-white/70"
           >
             Tentang
-          </Link>
-          <Link
-            href="/login"
-            className="rounded-full bg-forest px-5 py-3 text-sm font-bold text-white shadow-lg shadow-forest/15 transition hover:-translate-y-0.5"
-          >
-            Masuk Portal
           </Link>
         </nav>
       </div>

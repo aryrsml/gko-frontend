@@ -1,4 +1,4 @@
-import { Camera, Images } from "lucide-react";
+import { Camera, Images, ShieldCheck } from "lucide-react";
 import { PortalNav } from "@/components/portal-nav";
 import { CctvCameraGrid, type CctvCamera } from "@/components/cctv-camera-grid";
 import { requirePortalSession } from "@/lib/portal-auth";
@@ -69,6 +69,17 @@ export default async function CctvPage() {
         </header>
 
         <div className="mx-auto max-w-6xl px-4 py-6 pb-28 sm:px-8 sm:py-8">
+          <aside className="mb-6 flex items-start gap-3 rounded-2xl border border-leaf/20 bg-leaf/5 p-4 text-sm leading-6 text-forest">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-leaf" aria-hidden="true" />
+            <p>
+              <span className="font-bold">Privasi &amp; Keamanan CCTV:</span>{" "}
+              Akses rekaman kamera hanya diperuntukkan bagi warga terdaftar
+              Cluster Grand Kencana One (RT 01 / RW 006) guna kepentingan
+              keamanan lingkungan. Dilarang merekam ulang, menyebarkan, atau
+              menggunakan cuplikan video di luar kepentingan cluster tanpa izin
+              pengurus.
+            </p>
+          </aside>
           <div className="mb-6">
             <p className="text-sm font-bold text-leaf">Area pemantauan</p>
             <h2 className="mt-1 text-3xl font-black text-forest">{cameras.length} kamera</h2>
